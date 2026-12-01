@@ -1,0 +1,36 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'haifa-attia-backend'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Build') {
+            steps {
+                dir('backend') { sh 'mvn clean package -DskipTests' }
+            }
+        }
+        stage('Tests') {
+            steps {
+                dir('backend') { sh 'mvn test' }
+            }
+            post {
+                always { junit 'backend/target/surefire-reports/*.xml' }
+            }
+        }
+        stage('Docker Build') {
+            steps {
+                dir('backend') { sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ." }
+            }
+        }
+    }
+
+    post {
+        success { echo 'Pipeline backend OK' }
+        failure { echo 'Pipeline backend en échec' }
+    }
+}
