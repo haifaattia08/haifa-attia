@@ -2,31 +2,32 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'haifa-attia-frontend'
+        IMAGE_NAME   = 'haifaattia/haifa-attia-frontend'
+        DOCKER_CREDS = credentials('dockerhub-credentials')
     }
 
     stages {
         stage('Checkout') {
             steps { checkout scm }
         }
-        stage('Install') {
-            steps {
-                dir('frontend') { sh 'npm ci' }
-            }
-        }
-        stage('Build') {
-            steps {
-                dir('frontend') { sh 'npm run build -- --configuration production' }
-            }
-        }
         stage('Docker Build') {
             steps {
-                dir('frontend') { sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ." }
+                dir('frontend') {
+                    sh "docker build -t ${IMAGE_NAME}:1.0 -t ${IMAGE_NAME}:latest ."
+                }
+            }
+        }
+        stage('Docker Push') {
+            steps {
+                sh 'echo $DOCKER_CREDS_PSW | docker login -u $DOCKER_CREDS_USR --password-stdin'
+                sh "docker push ${IMAGE_NAME}:1.0"
+                sh "docker push ${IMAGE_NAME}:latest"
             }
         }
     }
 
     post {
+        always  { sh 'docker logout || true' }
         success { echo 'Pipeline frontend OK' }
         failure { echo 'Pipeline frontend en échec' }
     }

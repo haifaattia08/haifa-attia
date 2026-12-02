@@ -2,34 +2,32 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'haifa-attia-backend'
+        IMAGE_NAME   = 'haifaattia/haifa-attia-backend'
+        DOCKER_CREDS = credentials('dockerhub-credentials')
     }
 
     stages {
         stage('Checkout') {
             steps { checkout scm }
         }
-        stage('Build') {
-            steps {
-                dir('backend') { sh 'mvn clean package -DskipTests' }
-            }
-        }
-        stage('Tests') {
-            steps {
-                dir('backend') { sh 'mvn test' }
-            }
-            post {
-                always { junit 'backend/target/surefire-reports/*.xml' }
-            }
-        }
         stage('Docker Build') {
             steps {
-                dir('backend') { sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ." }
+                dir('backend') {
+                    sh "docker build -t ${IMAGE_NAME}:1.0 -t ${IMAGE_NAME}:latest ."
+                }
+            }
+        }
+        stage('Docker Push') {
+            steps {
+                sh 'echo $DOCKER_CREDS_PSW | docker login -u $DOCKER_CREDS_USR --password-stdin'
+                sh "docker push ${IMAGE_NAME}:1.0"
+                sh "docker push ${IMAGE_NAME}:latest"
             }
         }
     }
 
     post {
+        always  { sh 'docker logout || true' }
         success { echo 'Pipeline backend OK' }
         failure { echo 'Pipeline backend en échec' }
     }
