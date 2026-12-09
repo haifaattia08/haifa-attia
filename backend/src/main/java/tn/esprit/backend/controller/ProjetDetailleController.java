@@ -2,6 +2,7 @@ package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.ProjetDetailleDTO;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
 
@@ -10,19 +11,28 @@ import java.util.List;
 @RestController
 @RequestMapping("/projet-detaille")
 @AllArgsConstructor
-@CrossOrigin("*")
 public class ProjetDetailleController {
 
     IProjetDetailleService projetDetailleService;
 
+    static ProjetDetaille toEntity(ProjetDetailleDTO dto) {
+        ProjetDetaille p = new ProjetDetaille();
+        p.setId(dto.id());
+        p.setDescription(dto.description());
+        p.setTechnologie(dto.technologie());
+        p.setCoutProvisoire(dto.coutProvisoire());
+        p.setDateDebut(dto.dateDebut());
+        return p;
+    }
+
     @PostMapping("/add")
-    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.addProjetDetaille(projetDetaille);
+    public ProjetDetaille addProjetDetaille(@RequestBody ProjetDetailleDTO dto) {
+        return projetDetailleService.addProjetDetaille(toEntity(dto));
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.updateProjetDetaille(projetDetaille);
+    public ProjetDetaille updateProjetDetaille(@RequestBody ProjetDetailleDTO dto) {
+        return projetDetailleService.updateProjetDetaille(toEntity(dto));
     }
 
     @DeleteMapping("/delete/{id}")

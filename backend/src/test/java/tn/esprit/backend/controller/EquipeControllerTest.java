@@ -5,6 +5,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tn.esprit.backend.dto.EntrepriseDTO;
+import tn.esprit.backend.dto.EquipeDTO;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.service.IEquipeService;
 
@@ -23,21 +25,34 @@ class EquipeControllerTest {
     EquipeController controller;
 
     @Test
-    void add_shouldReturnSaved() {
-        Equipe e = new Equipe();
-        e.setNom("Alpha");
-        when(equipeService.addEquipe(e)).thenReturn(e);
+    void add_withoutEntreprise_shouldMapDto() {
+        when(equipeService.addEquipe(any(Equipe.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Alpha", controller.addEquipe(e).getNom());
+        Equipe result = controller.addEquipe(new EquipeDTO(null, "Alpha", "Java", null));
+
+        assertEquals("Alpha", result.getNom());
+        assertNull(result.getEntreprise());
     }
 
     @Test
-    void update_shouldReturnUpdated() {
-        Equipe e = new Equipe();
-        e.setNom("Beta");
-        when(equipeService.updateEquipe(e)).thenReturn(e);
+    void add_withEntreprise_shouldMapNestedDto() {
+        when(equipeService.addEquipe(any(Equipe.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Beta", controller.updateEquipe(e).getNom());
+        Equipe result = controller.addEquipe(new EquipeDTO(null, "Alpha", "Java",
+                new EntrepriseDTO(2L, "Esprit", "Tunis")));
+
+        assertEquals(2L, result.getEntreprise().getId());
+        assertEquals("Esprit", result.getEntreprise().getNom());
+    }
+
+    @Test
+    void update_shouldMapDtoAndReturnUpdated() {
+        when(equipeService.updateEquipe(any(Equipe.class))).thenAnswer(i -> i.getArgument(0));
+
+        Equipe result = controller.updateEquipe(new EquipeDTO(1L, "Beta", "Angular", null));
+
+        assertEquals(1L, result.getId());
+        assertEquals("Beta", result.getNom());
     }
 
     @Test

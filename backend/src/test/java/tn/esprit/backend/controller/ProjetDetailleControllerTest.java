@@ -5,9 +5,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tn.esprit.backend.dto.ProjetDetailleDTO;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,21 +25,27 @@ class ProjetDetailleControllerTest {
     ProjetDetailleController controller;
 
     @Test
-    void add_shouldReturnSaved() {
-        ProjetDetaille pd = new ProjetDetaille();
-        pd.setDescription("Desc");
-        when(projetDetailleService.addProjetDetaille(pd)).thenReturn(pd);
+    void add_shouldMapDtoAndReturnSaved() {
+        when(projetDetailleService.addProjetDetaille(any(ProjetDetaille.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Desc", controller.addProjetDetaille(pd).getDescription());
+        ProjetDetaille result = controller.addProjetDetaille(
+                new ProjetDetailleDTO(null, "Desc", "Java", 1500.0, LocalDate.of(2026, 12, 8)));
+
+        assertEquals("Desc", result.getDescription());
+        assertEquals("Java", result.getTechnologie());
+        assertEquals(1500.0, result.getCoutProvisoire());
+        assertEquals(LocalDate.of(2026, 12, 8), result.getDateDebut());
     }
 
     @Test
-    void update_shouldReturnUpdated() {
-        ProjetDetaille pd = new ProjetDetaille();
-        pd.setTechnologie("Java");
-        when(projetDetailleService.updateProjetDetaille(pd)).thenReturn(pd);
+    void update_shouldMapDtoAndReturnUpdated() {
+        when(projetDetailleService.updateProjetDetaille(any(ProjetDetaille.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Java", controller.updateProjetDetaille(pd).getTechnologie());
+        ProjetDetaille result = controller.updateProjetDetaille(
+                new ProjetDetailleDTO(1L, "Maj", "Spring", 2000.0, null));
+
+        assertEquals(1L, result.getId());
+        assertEquals("Spring", result.getTechnologie());
     }
 
     @Test

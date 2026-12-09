@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tn.esprit.backend.dto.ProjetDTO;
 import tn.esprit.backend.entity.Projet;
 import tn.esprit.backend.service.IProjetService;
 
@@ -23,21 +24,22 @@ class ProjetControllerTest {
     ProjetController controller;
 
     @Test
-    void add_shouldReturnSaved() {
-        Projet p = new Projet();
-        p.setSujet("Devops");
-        when(projetService.addProjet(p)).thenReturn(p);
+    void add_shouldMapDtoAndReturnSaved() {
+        when(projetService.addProjet(any(Projet.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Devops", controller.addProjet(p).getSujet());
+        Projet result = controller.addProjet(new ProjetDTO(null, "Devops"));
+
+        assertEquals("Devops", result.getSujet());
     }
 
     @Test
-    void update_shouldReturnUpdated() {
-        Projet p = new Projet();
-        p.setSujet("Maj");
-        when(projetService.updateProjet(p)).thenReturn(p);
+    void update_shouldMapDtoAndReturnUpdated() {
+        when(projetService.updateProjet(any(Projet.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("Maj", controller.updateProjet(p).getSujet());
+        Projet result = controller.updateProjet(new ProjetDTO(1L, "Maj"));
+
+        assertEquals(1L, result.getId());
+        assertEquals("Maj", result.getSujet());
     }
 
     @Test
