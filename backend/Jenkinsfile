@@ -1,25 +1,75 @@
+
 pipeline {
     agent any
 
     environment {
-        IMAGE_NAME   = 'haifaattia/haifa-attia-backend'
+        IMAGE_NAME = 'haifaattia/haifa-attia-backend'
         DOCKER_CREDS = credentials('dockerhub-credentials')
     }
 
     stages {
+
         stage('Checkout') {
-            steps { checkout scm }
+            steps {
+                checkout scm
+            }
         }
-        stage('Docker Build') {
+
+        stage('Maven Build & Unit Tests') {
             steps {
                 dir('backend') {
-                    sh "docker build -t ${IMAGE_NAME}:1.0 -t ${IMAGE_NAME}:latest ."
+                    sh 'mvn clean verify'
                 }
             }
         }
+
+        stage('Publish JUnit Results') {
+            steps {
+                junit 'backend/target/surefire-reports/*.xml'
+            }
+        }
+
+        stage('JaCoCo Report') {
+            steps {
+                dir('backend') {
+                    sh 'ls -l target/site/jacoco/'
+                }
+                archiveArtifacts artifacts: 'backend/target/site/jacoco/**',
+                                 allowEmptyArchive: false
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh '''
+                            mvn sonar:sonar \
+                            -Dsonar.projectKey=haifa-attia-backend
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('backend') {
+                    sh """
+                        docker build \
+                        -t ${IMAGE_NAME}:1.0 \
+                        -t ${IMAGE_NAME}:latest .
+                    """
+                }
+            }
+        }
+
         stage('Docker Push') {
             steps {
-                sh 'echo $DOCKER_CREDS_PSW | docker login -u $DOCKER_CREDS_USR --password-stdin'
+                sh '''
+                    echo "$DOCKER_CREDS_PSW" | docker login \
+                    -u "$DOCKER_CREDS_USR" --password-stdin
+                '''
                 sh "docker push ${IMAGE_NAME}:1.0"
                 sh "docker push ${IMAGE_NAME}:latest"
             }
@@ -27,8 +77,15 @@ pipeline {
     }
 
     post {
-        always  { sh 'docker logout || true' }
-        success { echo 'Pipeline backend OK' }
-        failure { echo 'Pipeline backend en échec' }
+        always {
+            sh 'docker logout || true'
+        }
+        success {
+            echo 'Backend CI/CD Pipeline SUCCESS'
+        }
+        failure {
+            echo 'Backend CI/CD Pipeline FAILED'
+        }
     }
 }
+
